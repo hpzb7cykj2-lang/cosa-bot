@@ -1,0 +1,30 @@
+name: Cosa stok
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cosa-stok
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 cosa_bot.py ${{ github.event_name == 'workflow_dispatch' && 'test' || '' }}
+        env:
+          NTFY_KANAL: ${{ secrets.NTFY_KANAL }}
+      - name: Durumu kaydet
+        if: always()
+        run: |
+          if [ -f durum.json ] && [ -n "$(git status --porcelain durum.json)" ]; then
+            git config user.name "cosa-bot"
+            git config user.email "cosa-bot@users.noreply.github.com"
+            git add durum.json
+            git commit -m "durum guncellendi"
+            git push
+          fi
